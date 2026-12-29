@@ -1,0 +1,47 @@
+# ysy_mod — EseeCloud（com.juanvision.EseeNetProj）改包
+
+基于 `ysy_381411.apk`（EseeCloud 4.16.5.11，无壳，17 dex，R8 混淆）逐版精简与修复的改包产物。
+改动思路：去广告 SDK → 去冗余功能/资源 → 修复启动与运行时闪退 → 移除云存/AI 告警/商城等增值入口 → 精简第三方 SDK → 去掉 App 版本升级。全程保留原 UI 与核心预览/回放能力。
+
+逐版修改记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 当前版本：v20
+
+| 包 | 说明 | 大小 | SHA-256 |
+|---|---|---|---|
+| [ysy_mod_v20.apk](ysy_mod_v20.apk) | arm64-v8a，minSdk 23，主用版 | 56,886,876 B（54.25 MiB） | `04d057e40544ea8af2a6febeb9e64d1a4c2019d29817fabb31bd4703e76f3263` |
+| [ysy_mod_v20_pad.apk](ysy_mod_v20_pad.apk) | 双架构（arm64-v8a + armeabi-v7a），minSdk 22，平板/老设备版 | 71,426,699 B（68.12 MiB） | `a664c8779b916a9c2250f7dadb1bf18284131e94c454992b7d4f7db26a64c0b0` |
+
+- 安装前需卸载原版（重签名，签名不同）。
+- 包名不变：`com.juanvision.EseeNetProj`。
+- 微信登录/微信相关 SDK 因重签名不可用；支付与登录走原有账号密码通道。
+
+## 版本一览
+
+| 版本 | 关键改动 | 大小 |
+|---|---|---|
+| v1 | 去广告 SDK、去 10 分钟播放限制、加常亮与自动重连 | 206.8 MB |
+| v2 | 跳过开屏广告（修复低配平板卡死） | 197 MiB |
+| v3 | 广告业务层桩化 + 资源瘦身 | 105.9 MB |
+| v4 | 删 zendesk/exoplayer2/推送/日志 SDK，资源再压 | 58.7 MB |
+| v5 | 自动重连前判断并重建 P2P 通道 | 58.7 MB |
+| v6 | 清理 manifest 残留组件，修启动闪退；出平板版 | 58.7 MB |
+| v7 | 补回 `libc++_shared.so`，修第二个启动闪退 | 59.1 MB |
+| v8 | 重建 `public.xml` 资源 ID，修资源错位闪退 | 60.1 MB |
+| v9 | 补回被误删的 R8 共享类，补全桩抽象方法，登录后崩溃修复 | 60.1 MB / 74.6 MB(pad) |
+| v10 | 删底部 tab 与模块（已回滚） | 74.5 MB(pad) |
+| v11 | 回滚 v10，定向移除云存/AI 告警入口 | 74.6 MB(pad) |
+| v12/v13 | 精简我的页、去底部客服入口、修复菜单中文 | 74.6 MB(pad) |
+| v14 | 删消息页 AI 示例卡与已下线入口独立类，修 ARouter VerifyError | 74.6 MB(pad) |
+| v15 | 删多语言 raw、孤儿图片资源 | 74.6 MB(pad) |
+| v16 | 删极光 JPush（保留接口与必需壳类） | 74.6 MB(pad) |
+| v17 | 删 HMS，OAID stub | 74.6 MB(pad) |
+| v18 | 删支付宝 SDK，保留支付 stub | 74.6 MB(pad) |
+| v19 | 删 firebase/datatransport/rxjava/grpc 闭包与 billing | 54.25 MiB / 68.12 MiB(pad) |
+| v20 | 去掉 App 版本升级链路 | 54.25 MiB / 68.12 MiB(pad) |
+
+## 目录说明
+
+- `CHANGELOG.md`：v1–v20 每个版本的修改记录、根因、验证结果与遗留问题。
+- `ysy_mod_v20.apk` / `ysy_mod_v20_pad.apk`：最终安装包。
+- 中间版本、构建脚本、解包工程、测试日志留在本地 `_apk_work/`，不纳入仓库。
