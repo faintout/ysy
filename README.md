@@ -7,6 +7,8 @@
 
 ## 当前版本：v20
 
+下载页：[Releases · v20](https://github.com/faintout/ysy/releases/tag/v20)（含两个 APK 与 CHANGELOG.md 附件）
+
 | 包 | 说明 | 大小 | SHA-256 |
 |---|---|---|---|
 | [ysy_mod_v20.apk](ysy_mod_v20.apk) | arm64-v8a，minSdk 23，主用版 | 56,886,876 B（54.25 MiB） | `04d057e40544ea8af2a6febeb9e64d1a4c2019d29817fabb31bd4703e76f3263` |
