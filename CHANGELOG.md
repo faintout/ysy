@@ -174,9 +174,23 @@
 - 验证：雷电模拟器 9 安装 v21_pad → force-stop 后冷启动 → `SplashActivity` 后直接 `X35MainActivity`，未再出现 `CloudBootActivity`，无 FATAL（v21_main.png）。
 - 产物：`ysy_mod_v21.apk`（56,886,876 B，arm64，minSdk 23，SHA-256 `6356f563b6d7b1475a4a46297499495816913db8396d5fa818f84d51a634f1dd`）、`ysy_mod_v21_pad.apk`（71,422,603 B，双架构，minSdk 22，SHA-256 `db37d7b8825ce18cac82d6e6e6d2577bc5ecf803e08300d9bed991aa70be462d`）。
 
+## v22 — 告警消息详情页（消息 → 点画面变化进入）广告清除
+
+- 复现路径：底部「消息」tab → 第一条「画面变化」→ `AlertMessageDisplayActivity`。
+- 该页实测（v21）残留三处推广：
+  1. 视频播放完毕叠层里的「开通云存储，查看更长告警视频片段 / 立即开通」卡片（`include_alert_message_cloud_buy_tip`，`display_float_cloud_buy_tips_cl`）。
+  2. 列表第一条「AI 画面描述示例」+「解锁 AI 画面描述 >」假告警卡（`AlertMessageDisplayConfigPresenter.injectAIMarketingMessage` 本地构造的假 `AlertMessageInfo`，`aiFakeDescriptionTimeStr != null` 时按 AI 营销条目渲染）。
+  3. 列表底部悬浮「升级云存储 / 享更长告警视频录像，存储空间无上限！/ 去试试」橙色横幅（`BuyCloudBannerPopupWindow`，`buy_cloud_banner_popup_window.xml`，由 `showBuyCloudBannerTips` / `showRenewCloudBannerTips` 弹出）；同组的云存悬浮球 `showCloudFloatButtonTips` 一并禁用。
+- 改动：
+  - `AlertMessageDisplayConfigPresenter.injectAIMarketingMessage(Z, AlertMessageList, I)Z` 恒返回 false（不再插入 AI 营销/示例假消息，含真实 AI 营销条）。
+  - `AlertMessageDisplayActivity.showBuyCloudBannerTips(Z)`、`showRenewCloudBannerTips(Z)`、`showCloudFloatButtonTips(IZ)` 置空。
+  - `res/layout/include_alert_message_cloud_buy_tip.xml`、`include_alert_message_cloud_buy_upgrade_tip.xml` 根节点改 `visibility=gone`、宽高 `0dip`（保留 id，代码 setVisibility 仍安全，视图零尺寸不可见不可点）。
+- 实测（雷电模拟器，v22_pad）：消息 → 画面变化 → 播放中列表无 AI 示例卡、无橙色云存横幅；播放结束仅「重新播放 / 查看回放」，无云存开通卡片；无 FATAL（v22_detail.png / v22_after_play.png）。
+- 产物：`ysy_mod_v22.apk`（56,886,876 B，arm64，minSdk 23，SHA-256 `c3331084930a166b3a3bd83e356b4c9fb5e1802c91f9798c6bcae89c0ae125e0`）、`ysy_mod_v22_pad.apk`（71,422,603 B，双架构，minSdk 22，SHA-256 `7e1749066d685553e047bf3f75c182791745136c69ab76a676e14cc3af7c221e`）。
+
 ---
 
-## 后续可做（v21 后遗留）
+## 后续可做（v22 后遗留）
 
 - GMS 12.25 MB：19 个业务类引用（地图 / Google 登录 / Play 评分）。
 - 阿里云 19.62 MB + fastjson：123 个业务类引用（linkvisual / IoT / AliLog）。

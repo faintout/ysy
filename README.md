@@ -5,14 +5,14 @@
 
 逐版修改记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-## 当前版本：v21
+## 当前版本：v22
 
-下载页：[Releases · v21](https://github.com/faintout/ysy/releases/tag/v21)（含两个 APK 与 CHANGELOG.md 附件）
+下载页：[Releases · v22](https://github.com/faintout/ysy/releases/tag/v22)（含两个 APK 与 CHANGELOG.md 附件）
 
 | 包 | 说明 | 大小 | SHA-256 |
 |---|---|---|---|
-| [ysy_mod_v21.apk](ysy_mod_v21.apk) | arm64-v8a，minSdk 23，主用版 | 56,886,876 B（54.25 MiB） | `6356f563b6d7b1475a4a46297499495816913db8396d5fa818f84d51a634f1dd` |
-| [ysy_mod_v21_pad.apk](ysy_mod_v21_pad.apk) | 双架构（arm64-v8a + armeabi-v7a），minSdk 22，平板/老设备版 | 71,422,603 B（68.12 MiB） | `db37d7b8825ce18cac82d6e6e6d2577bc5ecf803e08300d9bed991aa70be462d` |
+| [ysy_mod_v22.apk](ysy_mod_v22.apk) | arm64-v8a，minSdk 23，主用版 | 56,886,876 B（54.25 MiB） | `c3331084930a166b3a3bd83e356b4c9fb5e1802c91f9798c6bcae89c0ae125e0` |
+| [ysy_mod_v22_pad.apk](ysy_mod_v22_pad.apk) | 双架构（arm64-v8a + armeabi-v7a），minSdk 22，平板/老设备版 | 71,422,603 B（68.12 MiB） | `7e1749066d685553e047bf3f75c182791745136c69ab76a676e14cc3af7c221e` |
 
 - 安装前需卸载原版（重签名，签名不同）。
 - 包名不变：`com.juanvision.EseeNetProj`。
@@ -42,9 +42,10 @@
 | v19 | 删 firebase/datatransport/rxjava/grpc 闭包与 billing | 54.25 MiB / 68.12 MiB(pad) |
 | v20 | 去掉 App 版本升级链路 | 54.25 MiB / 68.12 MiB(pad) |
 | v21 | 彻底去掉启动云存推广页（CloudBoot）与残留广告入口，ADService.obtain 恒返回 null | 54.25 MiB / 68.12 MiB(pad) |
+| v22 | 告警详情页去广告：AI 示例卡、云存开通卡片、升级云存橙色横幅与悬浮球 | 54.25 MiB / 68.12 MiB(pad) |
 
 ## 目录说明
 
 - `CHANGELOG.md`：v1–v20 每个版本的修改记录、根因、验证结果与遗留问题。
-- `ysy_mod_v21.apk` / `ysy_mod_v21_pad.apk`：最终安装包。
+- `ysy_mod_v22.apk` / `ysy_mod_v22_pad.apk`：最终安装包。
 - 中间版本、构建脚本、解包工程、测试日志留在本地 `_apk_work/`，不纳入仓库。
