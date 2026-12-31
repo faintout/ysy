@@ -163,9 +163,20 @@
 - 实测：点「我的页-版本」显示「当前已是最新版本」loading，倒计时后消失，无 FATAL，页面仍可交互。
 - 产物：`ysy_mod_v20.apk`（56,886,876 B，arm64）、`ysy_mod_v20_pad.apk`（71,426,699 B，双架构）。
 
+## v21 — 彻底去掉启动「开屏」推广页（CloudBoot）与残留广告入口
+
+- 复现：模拟器冷启动 v20 实测，`SplashActivity` 之后直接进入 `CloudBootActivity`（服务端下发的云存推广 H5 全屏页），停留后再进 `X35MainActivity`——用户看到的「开屏广告」即此；代码里 `SplashActivity.onCreate` 的 `CloudBootPageHelper.shouldIntercept()` 拦截分支一直未处理。
+- 改动：
+  1. `CloudBootPageHelper.shouldIntercept(Context)` 恒返回 null（同时封掉 SplashActivity 与 MainLoginActivity 两处入口）。
+  2. `ADService.obtain(Context, ADTYPE)` / `obtain(Context, ADTYPE, Z)` 恒返回 null，不再委托给 adapter——全 App 所有剩余广告调用点（X35MainActivity / X35Presenter / X35DeviceListFragment / X35DeviceListPresenter / SettingActivity / CloudHelper 等）彻底失效，即使将来注册了其他 adapter 也不会展示。
+  3. `X35DeviceListFragment.tryToShowSplashAd()` 改为空实现（设备页热启动开屏插屏入口，双保险）。
+  - 说明：v2 起 `SplashActivity.mSplashAD` 已置 null，第三方广告 SDK 在 v3/v4 已清空；v20 中 TopOn/anythink/bytedance 等 SDK 类均不存在，仅剩桩。本次封堵的是服务端驱动的云存启动页与最后两个 hooks。
+- 验证：雷电模拟器 9 安装 v21_pad → force-stop 后冷启动 → `SplashActivity` 后直接 `X35MainActivity`，未再出现 `CloudBootActivity`，无 FATAL（v21_main.png）。
+- 产物：`ysy_mod_v21.apk`（56,886,876 B，arm64，minSdk 23，SHA-256 `6356f563b6d7b1475a4a46297499495816913db8396d5fa818f84d51a634f1dd`）、`ysy_mod_v21_pad.apk`（71,422,603 B，双架构，minSdk 22，SHA-256 `db37d7b8825ce18cac82d6e6e6d2577bc5ecf803e08300d9bed991aa70be462d`）。
+
 ---
 
-## 后续可做（v20 后遗留）
+## 后续可做（v21 后遗留）
 
 - GMS 12.25 MB：19 个业务类引用（地图 / Google 登录 / Play 评分）。
 - 阿里云 19.62 MB + fastjson：123 个业务类引用（linkvisual / IoT / AliLog）。
