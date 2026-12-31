@@ -188,6 +188,44 @@
 - 实测（雷电模拟器，v22_pad）：消息 → 画面变化 → 播放中列表无 AI 示例卡、无橙色云存横幅；播放结束仅「重新播放 / 查看回放」，无云存开通卡片；无 FATAL（v22_detail.png / v22_after_play.png）。
 - 产物：`ysy_mod_v22.apk`（56,886,876 B，arm64，minSdk 23，SHA-256 `c3331084930a166b3a3bd83e356b4c9fb5e1802c91f9798c6bcae89c0ae125e0`）、`ysy_mod_v22_pad.apk`（71,422,603 B，双架构，minSdk 22，SHA-256 `7e1749066d685553e047bf3f75c182791745136c69ab76a676e14cc3af7c221e`）。
 
+## v23_pad — 低功耗/重连降频（仅平板版）
+
+- 背景：小米平板 2（Atom x5-Z8500 + Android 5.1，直供电 5V）跑 v22_pad 横屏全屏预览约 1 分钟掉电关机；系统亮度调低后可持续数分钟，确认总功率贴着供电上限（横屏全屏渲染约 2 倍像素 + ARM→x86 转译软解 + 背光）。
+- 改动（均在 `classes7.dex`，原地改写字节码，不增删指令数以外的 DEX 结构）：
+  1. `X35FloatWidgetPresenter.shouldChangeBrightness()` 恒返回 false，`setLightByNow()` 提前返回：取消原版「高清画质」把预览窗口亮度设为系统亮度 ×1.5 的逻辑，窗口亮度恢复跟随系统。
+  2. `X35FloatWidgetPresenter.setImageHigh()` 置空（`onDetach` 中 `unregisterSensor` 因 `sensorManager==null` 自动跳过，`unregisterContentObserver` 对未注册 observer 无副作用）：不再注册环境光监听（`TYPE_LIGHT`，`SENSOR_DELAY_UI`）与系统亮度 `ContentObserver`。
+  3. `X35FloatWidgetPresenter$2.run()`：自身重投递间隔 `const-wide/16 1000` → `const-wide/32 60000`（1 Hz → 1 次/分钟）；`equalCount` 触发阈值 `const/16 20` → `2`（两次比对帧计数不变才触发）；删除每秒一次的 `JALog.d("X35FloatWidgetPresenter", "FPS check: ...")` 日志（腾出字节码空间，重排全部分支偏移）；`autoRecover(false/true)`、`ensureP2PForReplay`、`bundle_replay_action` 广播与 v5 相同：首次仅停播重播，第二次起强制 disconnect+connect 重建 P2P 后再重播。
+  - 触发时序（原实现，1 s 首次采样 + 阈值 2）：进页面 1 s 首采 → 61 s 计 1 → 121 s 计 2 第一次轻恢复（force=false）→ 241 s 第二次且 force=true 才重建 P2P；任一新帧清零 `equalCount/stallRecoverCount`。
+- 构建：本机无 JDK，用 Python 直接改 DEX 字节码并重算 adler32/SHA-1，再用 `cryptography` 生成自签 RSA-2048 证书做 v1（JAR）签名 + 手工构造 APK Signing Block v2 签名块（SHA-256，alg 0x0103）；zip 条目保持原压缩方式、STORED 条目 4 字节对齐。脚本在 `.workbuddy/scripts/v23/`，签名密钥/证书在 `.workbuddy/keys/`（未跟踪，勿入库）。
+- 校验：dex 解析/反汇编通过、分支目标均落在指令边界；zip 完整性、v1 manifest 5698 条摘要与 SF 覆盖一致、PKCS#7(CMS) 验签通过；v2 签名块结构、内容摘要与 RSA 验签通过。未在真机安装验证（等待平板实测）。
+- 产物：`ysy_mod_v23_pad.apk`（71,396,656 B，双架构，minSdk 22，targetSdk 36，v1+v2 签名，SHA-256 `42343b2e92d20277c40189d977c973dff4a180ab1e6382dad577676f19debb05`）。
+
+## v24_pad — 帧停滞恢复改为「每分钟采样、两次比对没变即重播」（仅平板版）
+
+- 背景：v23 实测/评审后按用户逻辑调整：采样间隔 1 分钟；第二次采样与上次比对，有变化=流正常，无变化=流不正常立即恢复；恢复时 P2P 已连接只停播重播，未连接才先重连 P2P 再重播。
+- 改动（在 v23 的 `classes7.dex` 基础上再打 3 处补丁）：
+  1. `X35FloatWidgetPresenter.init()`：首次投递 `postDelayed(mFPSRunnable, 1000)` → `60000`（`const-wide/16 v2,1000` → `const-wide/32 v2,60000`，4→6 字节，借用该方法尾部 2 字节对齐填充扩容，`insns_size` 93→94，`debug_info_off` 清零；方法内 5 处分支位移不变、目标全部落在指令边界）。首次采样 60 s 只作基准，避免 v23 阈值改 1 后「进页面 1 s 时 frameCount 0 == lastFrameCount 0」误触发重播。
+  2. `$2.run()`：触发阈值 `const/16 v4, 2` → `1`（第二次采样发现帧计数与上次相同即触发）。
+  3. `$2.run()`：`force` 计算分支 `const/4 v3, 1` → `const/4 v3, 0`，`autoRecover` 恒以 `force=false` 调用 → `ensureP2PForReplay(false)`：P2P 已连接只发 `bundle_replay_action` 广播（`stopPlay+startPlay`），不再在第二次起 `disconnect+connect`；P2P 未连接/连接中才走 connect（或断开重连）→ 连上后 500 ms 重播。
+- 行为：进页面 60 s 采基准 → 120 s 比对，仍无新帧即触发恢复（已连接只重播）；仍无帧则每 60 s 再比对再触发一次；任意一帧到来清零计数。
+- 残留风险：`isConnected()` 只看本地状态机，P2P 半开（假连接）时只重播可能无效且不会自动重建连接，等 P2P 层上报断开或用户手动退出重进。
+- 构建/校验：同 v23（同一签名密钥，v1+v2 签名）；dex 校验和/SHA-1 重算，init 与 run 全部分支字节级校验通过；zip 完整、v1 5698 条摘要一致、v2 RSA 验签与内容摘要通过；STORED 条目 4 字节对齐。未真机验证。
+- 产物：`ysy_mod_v24_pad.apk`（71,396,658 B，双架构，minSdk 22，v1+v2 签名，SHA-256 `e4526313e61abb318021b47235620ea5b8fabca4287872b3e9955322aa9f5748`）。脚本在 `.workbuddy/scripts/v24/`。
+
+## v25_pad — 帧停滞恢复改为退避重试 + 3 次后重建 P2P（仅平板版）
+
+- 背景：v24 帧一停滞就每 60 s 重播，P2P 假连接时永远重播无效；改为「重播退避 + 定期重建 P2P 兜底」。
+- 改动（重写 `X35FloatWidgetPresenter$2.run()` 全部 213 条指令单元，原地 426 B 内重排，`insns_size` 不变）：
+  1. 成功判定：帧数**增加**才清零 `equalCount/stallRecoverCount`（恢复→每 60 s 采样）；帧数**变小**视为解码器重建的新会话，仅更新 `lastFrameCount` 基准、计数保留；相等继续退避。
+  2. 状态字段：`stallRecoverCount` = 本轮已重播次数，`equalCount` 复用为已重建 P2P 轮数（0–3）。
+  3. 调度：`postDelayed` 移到方法末尾按状态动态取值——正常（e=0,s=0）60 s；首轮（e=0）s=1/2/3 各等 15 s；重建后（e≥1）退避 15/15/30/60/120/240/480 s（`15000 << clamp(s-2,0,5)`）；e≥3 且 s≥8 降频 300 s 探测。
+  4. 动作：e=0 且 s>3、或 e≥1 且 s>7 且 e<3 → `autoRecover(true)` 强制 `disconnect+connect` 重建 P2P（`onP2PConnected` 500 ms 后重播），轮数+1、s 清零；其余停滞 → `autoRecover(false)` 普通重播（已连接只发 `bundle_replay_action`）。
+  5. 删除 `run()` 末尾对 `shouldShowSteamDisconnectStatus`（9.5 分钟定时重播）的调用，避免绕过退避计数；删除对 `showStreamSpeed` 的调用（`X35DisplayFloatFragment` 中该实现为空，仅保留 `getAllStreamSpeed()` 供 `updateOnTrialTips`）。
+- 时序：发现帧不动 → 重播 #1…（每 15 s 一次，3 次）→ 约 45 s 仍无帧 → 重建 P2P → 仍无帧则 15/15/30/60/120/240/480 s 退避重播 → 再重建…共 3 轮，仍失败则每 5 分钟重播探测；任一时刻帧数增加即回到 60 s 正常采样。
+- 构建修正：v23/v24 的 v2 签名块两处结构问题（digests 缺 `LP(sequence of LP(alg+digest))` 包装、value 缺 `LP(LP(signer))` 包装、摘要按插入签名块前的旧 EOCD 计算）在 v25 构建脚本中修正，v2 内容摘要与 RSA 验签通过；v1 签名不变。
+- 校验：dex 在 APK 内一致且校验和/SHA-1 正确、全部 23 处分支落在指令边界；zip 完整、v1 5621 条摘要一致 + PKCS#7 验签通过、v2 摘要+RSA 通过、STORED 条目 4 字节对齐。未真机验证。
+- 产物：`ysy_mod_v25_pad.apk`（71,396,688 B，双架构，minSdk 22，v1+v2 签名，SHA-256 `ca8a2c3f70a433a06e1c1ea6df5eed0349d0297557ab0c9b3f537400461e0b29`）。脚本在 `.workbuddy/scripts/v25/`。
+
 ---
 
 ## 后续可做（v22 后遗留）

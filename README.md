@@ -5,14 +5,17 @@
 
 逐版修改记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-## 当前版本：v22
+## 当前版本：v22（全量）/ v25_pad（平板低功耗）
 
-下载页：[Releases · v22](https://github.com/faintout/ysy/releases/tag/v22)（含两个 APK 与 CHANGELOG.md 附件）
+下载页：[Releases · v25](https://github.com/faintout/ysy/releases/tag/v25)（含 APK 与 CHANGELOG.md 附件）；v23_pad / v24_pad 为本地构建的中间验证包（未入库），优先用 v25_pad。
 
 | 包 | 说明 | 大小 | SHA-256 |
 |---|---|---|---|
 | [ysy_mod_v22.apk](ysy_mod_v22.apk) | arm64-v8a，minSdk 23，主用版 | 56,886,876 B（54.25 MiB） | `c3331084930a166b3a3bd83e356b4c9fb5e1802c91f9798c6bcae89c0ae125e0` |
 | [ysy_mod_v22_pad.apk](ysy_mod_v22_pad.apk) | 双架构（arm64-v8a + armeabi-v7a），minSdk 22，平板/老设备版 | 71,422,603 B（68.12 MiB） | `7e1749066d685553e047bf3f75c182791745136c69ab76a676e14cc3af7c221e` |
+| ysy_mod_v23_pad.apk（本地中间包，未入库） | 平板低功耗版（中间版）：去 1.5× 亮度提升/光感与亮度监听，帧停滞检测改 1 分钟采样 | 71,396,656 B（68.09 MiB） | `42343b2e92d20277c40189d977c973dff4a180ab1e6382dad577676f19debb05` |
+| ysy_mod_v24_pad.apk（本地中间包，未入库） | 平板低功耗版（中间版）：同 v23，且首采也改 60 s、两次比对没变即触发、P2P 已连接只重播不拆连接 | 71,396,658 B（68.09 MiB） | `e4526313e61abb318021b47235620ea5b8fabca4287872b3e9955322aa9f5748` |
+| [ysy_mod_v25_pad.apk](ysy_mod_v25_pad.apk) | 平板低功耗版（最新）：帧停滞重播退避（15 s×3 → 重建 P2P → 15/15/30/60/120/240/480 s → 再重建，共 3 轮后 5 分钟探测）；正常播放仍 60 s 采样；去掉了 9.5 分钟定时重播 | 71,396,688 B（68.09 MiB） | `ca8a2c3f70a433a06e1c1ea6df5eed0349d0297557ab0c9b3f537400461e0b29` |
 
 - 安装前需卸载原版（重签名，签名不同）。
 - 包名不变：`com.juanvision.EseeNetProj`。
@@ -43,9 +46,12 @@
 | v20 | 去掉 App 版本升级链路 | 54.25 MiB / 68.12 MiB(pad) |
 | v21 | 彻底去掉启动云存推广页（CloudBoot）与残留广告入口，ADService.obtain 恒返回 null | 54.25 MiB / 68.12 MiB(pad) |
 | v22 | 告警详情页去广告：AI 示例卡、云存开通卡片、升级云存橙色横幅与悬浮球 | 54.25 MiB / 68.12 MiB(pad) |
+| v23_pad | 平板低功耗与重连降频：取消预览 1.5× 亮度提升与光感/亮度监听，帧停滞检测由 1 Hz×20 次改为 1 分钟×2 次 | 68.09 MiB(pad) |
+| v24_pad | 按「每分钟采样、两次比对没变即重播」调整：首次采样也延到 60 s、阈值 1、P2P 已连接时只重播不 disconnect+connect | 68.09 MiB(pad) |
+| v25_pad | 帧停滞重播改指数退避：3 次快重播→重建 P2P→15/15/30/60/120/240/480 s→再重建（最多 3 轮）→5 分钟探测；帧数增加才算恢复，变小视为新会话 | 68.09 MiB(pad) |
 
 ## 目录说明
 
 - `CHANGELOG.md`：v1–v20 每个版本的修改记录、根因、验证结果与遗留问题。
-- `ysy_mod_v22.apk` / `ysy_mod_v22_pad.apk`：最终安装包。
+- `ysy_mod_v22.apk` / `ysy_mod_v22_pad.apk` / `ysy_mod_v25_pad.apk`：安装包（同一签名，v25_pad 可直接覆盖 v24_pad，v1+v2 签名）。
 - 中间版本、构建脚本、解包工程、测试日志留在本地 `_apk_work/`，不纳入仓库。
