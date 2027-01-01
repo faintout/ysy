@@ -225,6 +225,25 @@
 - 构建修正：v23/v24 的 v2 签名块两处结构问题（digests 缺 `LP(sequence of LP(alg+digest))` 包装、value 缺 `LP(LP(signer))` 包装、摘要按插入签名块前的旧 EOCD 计算）在 v25 构建脚本中修正，v2 内容摘要与 RSA 验签通过；v1 签名不变。
 - 校验：dex 在 APK 内一致且校验和/SHA-1 正确、全部 23 处分支落在指令边界；zip 完整、v1 5621 条摘要一致 + PKCS#7 验签通过、v2 摘要+RSA 通过、STORED 条目 4 字节对齐。未真机验证。
 - 产物：`ysy_mod_v25_pad.apk`（71,396,688 B，双架构，minSdk 22，v1+v2 签名，SHA-256 `ca8a2c3f70a433a06e1c1ea6df5eed0349d0297557ab0c9b3f537400461e0b29`）。脚本在 `.workbuddy/scripts/v25/`。
+- **后续更正**：该版（以及 v23_pad / v24_pad）手写的 v2 签名块格式有误（见 v26 段"签名修复"），Android 7+ 校验 v2 失败无法安装，仅 v1 有效（Android 5.x 可装）。v26 起改用官方 apksigner 重签修复。
+
+## v26_pad — 彻底清除应用内自营广告/运营位/云存推广（仅平板版）
+
+- 背景：v25 只清掉了亮度与帧监测相关问题。第三方广告 SDK 在 v21/v22 已失效（`ADService.obtain` 恒返回 null），但 App 自营的运营位广告仍在：首页运营位图片弹窗、设备列表上下 banner 与列表内悬浮图标、预览/事件页 banner 与浮窗广告、预览页云存推广弹窗、添加设备后云存推广页、消息页 banner/AI 营销触点/列表内插广告、我的页跑马灯与广告信封、退出登录弹窗广告、活动面板等，多为服务端下发。
+- 做法：不改结构，仅对 `code_item` 的 `insns` 区整段替换为最小返回（`return-void` / `const/4 v0,0; return v0` / `return-object` 视返回类型），其余填 `nop`；`insns_size`/`tries`/`registers` 均不变，重算 header adler32 与 SHA-1。共改 3 个 dex、97 个方法：
+  - `classes7.dex`（89 个）：
+    - 设备列表码：`X35DeviceListFragment` 的 `showHomePopupDialog`、`showAdvertCustomizePrompt`（设备归属广告图）、`handleLoadSelfAdResult`、`showPromotionCloudDialog`、`showPromotionCloudUnSupportTFCardDialog`、`showDeviceAdCloudResult`、`showNewDeviceAdCloudResult`、`showFreeTrialCloudAdDialog`、`remindDevCanTryAdCloud`、`tryToShownAdFreeDialog`、`loadInterstitialAd`、`showInterstitialAd`、`tryToLoadInterAd`、`tryToShowInterAd`、`isInterstitialReady`、`addOrReplaceTopBanner`、`showActivePanel`、`showCloudIntroduceDialog`；
+    - 地址：`DeviceListHelper` 的 `getTopBannerAd`、`getBottomBannerAd`、`getAdvertisementUrl`、`processAndShowAds`、`getHomePopupOperation`、`getDeviceListVas`、`getMyPageVas`、`parseShoplineData`、`callbackAdCloudPrompt`、`hasUnSupportTFCardDevicesAndShowH5PromotionDialog`；
+    - `X35DeviceListPresenter` 的 `loadTopSelfAd`、`loadBottomSelfAd`、`loadBottomFloatAd`、`getAdvertCustomize`、`canShowBottomSelfBannerAd`；
+    - 预览/事件：`X35LiveConfigPresenter`（`loadBannerAd`/`loadFloatAd`）、`X35EventConfigPresenter`（`loadCloudBannerAd`/`loadCloudBannerMiddleAd`/`loadTFBannerAd`）、`X35SurfaceConfigPresenter` 与 `SurfaceConfigPresenter`（`showAdPromotionDialog`/`loadAdBackgroundImage`）、5 个预览 Activity（`X35CommonDisplayActivity`、`CommonDisplayActivityV3`、`X35DualCameraDeviceDisplayActivity`、`X35TripleCameraDeviceDisplayActivity`、`QuadrupleCameraDeviceDisplayActivity` 的 `showCloudPromotion`）、`X35LiveControlFragment`（`showBannerAd`/`showFloatAd`）、事件控制页 5 个类的 banner 方法；
+    - 消息/我的：`X35NewMessageCentreFragment`（`handleOperationBanner`/`handleShopLineBanner`/`refreshBanner`/`initBottomFloatView`/`loadAiMarketingTouchForList`/`handlerRefreshAlarmAd`/`adFreeBusinessStart`）、`MyPageMarqueeController`（`start`/`refreshExpect`/`render`/`showOps`/`showShopline`）、`LogoutHelper.preLoadLogoutAD` 与 `LogoutHelper$LogoutDialog.showAdView`、`AlertMessageDisplayActivity.showCloudFloatingBanner`、`X35AlertMessagePresenter.showTipsViewByAdType`、`X35MessageItemAdapter`（`adapterAlarmAdPosition`/`handlerRemoveAlarmAd`/`clearAlarmNativeAd`/`isNativeAdItem`/`getTotalMessageAdNum`）、`X35MainListFragment`（`initAdFreePromote`/`showActiveAdFree`/`addDeductionRewardAdIcon`）、`X35PersonalCentreFragment.adFreeBusinessStart`；
+    - 判断类：`MessageCentreBannerHelper` 的 5 个 `shouldShow*Banner` 恒 false、`ShoplineExpectChecker` 两个判断恒 false；
+  - `classes13.dex`（1 个）：`AdvertiseEnvelopeDialog.show`（设置页广告信封弹窗）；
+  - `classes16.dex`（7 个）：`shouldCheckCloudPromotion` 恒 false（Add2ServerActivity / ConfirmScanDeviceV4Activity / X35ConfirmScanDeviceActivity / AddDeviceSuccessV3Activity / AddIDDeviceActivity / AddLanDevicesActivity / AddQrPairDeviceSuccessActivity），阻断添加设备后跳云存推广页。
+- 保留：正常业务（云存到期/离线提醒、固件升级、设备设置、云存商城入口本身）与 v25 的帧监测/亮度修改不动；`handleSelfAd` 等返回对象的方法未改（由数据源置空/入口置空阻断，避免返回 null 引发 NPE）。
+- 校验：3 个 dex 校验和/SHA-1 正确、APK 内与补丁一致；v25→v26 的字节差异仅在 header 8–32 与这 97 个方法的 insns 区（0 处越界）；97 个方法逐一反汇编确认首条为 return、其余全 nop；97 个方法中 13 个带 try 表的方法保留原 tries（覆盖的 nop 仍为合法指令边界）；STORED 对齐 0 错。未真机验证。
+- **签名修复（解决"安装包似乎已损坏"）**：v23–v25 及 v26 首版使用自写 v2 签名块，存在两处格式错误——digests/signatures 元素缺少内层 `LP(digest)`/`LP(signature)`（官方 apksigner 报 `Malformed APK Signature Scheme v2 signature record #1`），内容摘要也未按 1 MB 分块合并三段后单次 SHA-256。Android 5.x 只用 v1 尚可安装，Android 7+ 校验 v2 失败即提示安装包损坏。v26 现改用官方 `apksigner`（build-tools 34）对对齐后的未签名包重新签名，`v1+v2` 同时通过（证书与 v23–v25 相同，可直接覆盖安装）。
+- 产物：`ysy_mod_v26_pad.apk`（71,384,441 B，双架构，minSdk 22，v1+v2 签名，SHA-256 `a7a3f09ed9eddbea33bcf2415286378229ba90f35842fc8384a7713e9c52c6d8`）。官方 `apksigner verify` v1/v2 均通过、`zipalign -c 4` 通过。脚本在 `.workbuddy/scripts/v26/`（`build_apk.py` 生成对齐未签名包，再用 `apksigner sign` 签名）。
 
 ---
 
