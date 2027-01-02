@@ -245,6 +245,18 @@
 - **签名修复（解决"安装包似乎已损坏"）**：v23–v25 及 v26 首版使用自写 v2 签名块，存在两处格式错误——digests/signatures 元素缺少内层 `LP(digest)`/`LP(signature)`（官方 apksigner 报 `Malformed APK Signature Scheme v2 signature record #1`），内容摘要也未按 1 MB 分块合并三段后单次 SHA-256。Android 5.x 只用 v1 尚可安装，Android 7+ 校验 v2 失败即提示安装包损坏。v26 现改用官方 `apksigner`（build-tools 34）对对齐后的未签名包重新签名，`v1+v2` 同时通过（证书与 v23–v25 相同，可直接覆盖安装）。
 - 产物：`ysy_mod_v26_pad.apk`（71,384,441 B，双架构，minSdk 22，v1+v2 签名，SHA-256 `a7a3f09ed9eddbea33bcf2415286378229ba90f35842fc8384a7713e9c52c6d8`）。官方 `apksigner verify` v1/v2 均通过、`zipalign -c 4` 通过。脚本在 `.workbuddy/scripts/v26/`（`build_apk.py` 生成对齐未签名包，再用 `apksigner sign` 签名）。
 
+## v27_pad — 去掉原版 60 秒无首帧「连接失败 / 联系客服」兜底报错（仅平板版）
+
+- 现象：v26 运行一段时间后弹出全屏提示，正文「连接失败」+ 按钮「联系客服」（且会被强制转到横屏）；退回竖屏重新进入预览又可正常播放。
+- 根因（原版逻辑，v25 未处理）：`LiveControlPresenter.startPlay()` 在单通道、播放器未启动时 `postDelayed(mNoFrameTimeoutRunnable, 60000)`（`lambda$startPlay$4$...`）。60 秒内没收到首帧（`onRenderedFirstFrame` 会 `removeCallbacks`），该 runnable 执行 `mRenderPipe.dismissLoading(channel)` + `view.showPlayError(-290, channel)`：
+  - `X35LiveControlFragment.showPlayError(-290)`：`sparse-switch` 的 `-290` 分支取 `SRC_myDevice_deviceStatus_authFail` = "连接失败" → `showErrorPromptOnFloat("连接失败")`（非空文案时若当前是竖屏还会 `requestOrientation(1)` 强转横屏）+ `resetStatusPlayError(-290, msg)`；
+  - `X35DisplayFloatFragment` 收到 `play_error` 后加载全屏错误层 `main_layout_display_float_play_error_x35`，当文案等于 "连接失败" 时把按钮文字替换为 `devicelist_Contact_Customer_Service` = "联系客服"，点击跳帮助/客服。
+- 触发链路：v25 的退避重连在长时间修不回来时，两次 `startPlay`（由 `bundle_replay_action` → `reconnectedAutoPlay()` 的 `stopPlay+startPlay` 触发）间隔会拉长到 60 s 以上（如退避 120/240/480 s，或 3 轮后每 300 s 探测），于是原版这个 60 s 定时器在下一轮重试之前先触发，弹出错误层并被 `resetStatusPlayError` 打断功能栏；退回竖屏再进预览会重建页面重新 `startPlay`，流恢复即正常播放。
+- 改动：`classes7.dex` 中 `Lcom/zasko/modulemain/mvpdisplay/presenter/LiveControlPresenter;` 的 `lambda$startPlay$4$com-zasko-modulemain-mvpdisplay-presenter-LiveControlPresenter()V`（25 code units，tries=0）指令区原地改写：保留开头 `mRenderPipe.dismissLoading(channel)`（@0..@21 原样），@22 起改为 `return-void` + 全 `nop`，删除 `getView()/check-cast/showPlayError(-290)`。
+- 效果：帧停滞的恢复完全交给 v25 的 60 s 采样 + 退避重播/P2P 重建循环（可长期反复重试、不弹窗、不打断）；首帧正常到达时仍由 `onRenderedFirstFrame` 取消定时器，正常路径不受影响。
+- 校验：`classes7.dex` 在 APK 内与补丁一致、校验和/SHA-1 正确；v26→v27 字节差异仅在 header 8–32 与该方法的 insns 区；补丁后反汇编为 `iget-object / if-eqz / iget-object / iget / invoke-interface dismissLoading / return-void` + 13 个 nop；APK 仅 `classes7.dex` 与原包不同；官方 `apksigner verify` v1+v2 通过、`zipalign -c 4` 通过、证书与 v26 相同（可直接覆盖安装）。未真机验证。
+- 产物：`ysy_mod_v27_pad.apk`（71,384,441 B，双架构，minSdk 22，v1+v2 签名，SHA-256 `f207059d87909e4d9e6b52a1e9f13e4d238d07e57b6c8a2ddfa3ae863c68ab05`）。脚本在 `.workbuddy/scripts/v27/`。
+
 ---
 
 ## 后续可做（v22 后遗留）

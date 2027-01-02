@@ -5,9 +5,9 @@
 
 逐版修改记录见 [CHANGELOG.md](CHANGELOG.md)。
 
-## 当前版本：v22（全量）/ v26_pad（平板低功耗）
+## 当前版本：v22（全量）/ v27_pad（平板低功耗）
 
-下载页：[Releases · v26](https://github.com/faintout/ysy/releases/tag/v26)（含 APK 与 CHANGELOG.md 附件）；上一版为 [Releases · v25](https://github.com/faintout/ysy/releases/tag/v25)。v23_pad / v24_pad 为本地中间验证包（未入库），优先用 v26_pad。注意：v23–v25 的手写 v2 签名块格式有误，Android 7+ 会提示"安装包似乎已损坏"无法安装；v26 已改用官方 apksigner 重签（v1+v2 均通过）。
+下载页：[Releases · v26](https://github.com/faintout/ysy/releases/tag/v26)（含 APK 与 CHANGELOG.md 附件）；上一版为 [Releases · v25](https://github.com/faintout/ysy/releases/tag/v25)。`ysy_mod_v27_pad.apk` 为本地最新构建（尚未推送 Release），优先用 v27_pad。v23_pad / v24_pad 为本地中间验证包（未入库）。注意：v23–v25 的手写 v2 签名块格式有误，Android 7+ 会提示"安装包似乎已损坏"无法安装；v26 起已改用官方 apksigner 重签（v1+v2 均通过）。
 
 | 包 | 说明 | 大小 | SHA-256 |
 |---|---|---|---|
@@ -16,7 +16,8 @@
 | ysy_mod_v23_pad.apk（本地中间包，未入库） | 平板低功耗版（中间版）：去 1.5× 亮度提升/光感与亮度监听，帧停滞检测改 1 分钟采样 | 71,396,656 B（68.09 MiB） | `42343b2e92d20277c40189d977c973dff4a180ab1e6382dad577676f19debb05` |
 | ysy_mod_v24_pad.apk（本地中间包，未入库） | 平板低功耗版（中间版）：同 v23，且首采也改 60 s、两次比对没变即触发、P2P 已连接只重播不拆连接 | 71,396,658 B（68.09 MiB） | `e4526313e61abb318021b47235620ea5b8fabca4287872b3e9955322aa9f5748` |
 | [ysy_mod_v25_pad.apk](ysy_mod_v25_pad.apk) | 平板低功耗版（上一版）：帧停滞重播退避（15 s×3 → 重建 P2P → 15/15/30/60/120/240/480 s → 再重建，共 3 轮后 5 分钟探测）；正常播放仍 60 s 采样；去掉了 9.5 分钟定时重播（⚠ v2 签名块格式有误，Android 7+ 无法安装） | 71,396,688 B（68.09 MiB） | `ca8a2c3f70a433a06e1c1ea6df5eed0349d0297557ab0c9b3f537400461e0b29` |
-| [ysy_mod_v26_pad.apk](ysy_mod_v26_pad.apk) | 平板低功耗版（最新）：在 v25 基础上清除全部自营广告/运营位/云存推广（首页弹窗、列表 banner/悬浮图标、预览/事件页广告、云存推广页、消息/我的页运营位、广告信封等，共 97 个方法置空）；官方 apksigner 重签（v1+v2，可覆盖安装 v23–v25） | 71,384,441 B（68.08 MiB） | `a7a3f09ed9eddbea33bcf2415286378229ba90f35842fc8384a7713e9c52c6d8` |
+| [ysy_mod_v26_pad.apk](ysy_mod_v26_pad.apk) | 平板低功耗版：在 v25 基础上清除全部自营广告/运营位/云存推广（首页弹窗、列表 banner/悬浮图标、预览/事件页广告、云存推广页、消息/我的页运营位、广告信封等，共 97 个方法置空）；官方 apksigner 重签（v1+v2，可覆盖安装 v23–v25） | 71,384,441 B（68.08 MiB） | `a7a3f09ed9eddbea33bcf2415286378229ba90f35842fc8384a7713e9c52c6d8` |
+| ysy_mod_v27_pad.apk（本地最新，未推送） | 平板低功耗版（最新）：在 v26 基础上屏蔽原版「startPlay 后 60 秒无首帧 → 连接失败/联系客服」全屏错误层（`LiveControlPresenter.lambda$startPlay$4` 保留 `dismissLoading` 后直接 return），长时间断流时改由 v25 的退避重连循环持续自愈、不再弹窗卡死 | 71,384,441 B（68.08 MiB） | `f207059d87909e4d9e6b52a1e9f13e4d238d07e57b6c8a2ddfa3ae863c68ab05` |
 
 - 安装前需卸载原版（重签名，签名不同）。
 - 包名不变：`com.juanvision.EseeNetProj`。
@@ -51,6 +52,7 @@
 | v24_pad | 按「每分钟采样、两次比对没变即重播」调整：首次采样也延到 60 s、阈值 1、P2P 已连接时只重播不 disconnect+connect | 68.09 MiB(pad) |
 | v25_pad | 帧停滞重播改指数退避：3 次快重播→重建 P2P→15/15/30/60/120/240/480 s→再重建（最多 3 轮）→5 分钟探测；帧数增加才算恢复，变小视为新会话 | 68.09 MiB(pad) |
 | v26_pad | 清除剩余全部自营广告与运营位：首页图片弹窗、设备列表上下 banner/悬浮图标、预览/事件页 banner/浮窗、云存推广弹窗与推广页、消息页 banner/插播广告、我的页跑马灯/广告信封、退出弹窗广告、活动面板等（97 个方法改最小返回） | 68.08 MiB(pad) |
+| v27_pad | 去掉原版 60 秒无首帧兜底报错（全屏「连接失败 / 联系客服」+ 强转横屏），断流恢复完全交给 v25 退避重连循环 | 68.08 MiB(pad) |
 
 ## 目录说明
 
