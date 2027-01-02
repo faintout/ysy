@@ -257,6 +257,19 @@
 - 校验：`classes7.dex` 在 APK 内与补丁一致、校验和/SHA-1 正确；v26→v27 字节差异仅在 header 8–32 与该方法的 insns 区；补丁后反汇编为 `iget-object / if-eqz / iget-object / iget / invoke-interface dismissLoading / return-void` + 13 个 nop；APK 仅 `classes7.dex` 与原包不同；官方 `apksigner verify` v1+v2 通过、`zipalign -c 4` 通过、证书与 v26 相同（可直接覆盖安装）。未真机验证。
 - 产物：`ysy_mod_v27_pad.apk`（71,384,441 B，双架构，minSdk 22，v1+v2 签名，SHA-256 `f207059d87909e4d9e6b52a1e9f13e4d238d07e57b6c8a2ddfa3ae863c68ab05`）。脚本在 `.workbuddy/scripts/v27/`。
 
+## v28_pad — 修复自动重连时界面被强制退回竖屏（仅平板版）
+
+- 现象：横屏预览下触发自动重连时，界面会自己切回竖屏（常伴随错误提示出现、画面停住）。
+- 根因（原版逻辑，v25–v27 未处理）：
+  1. `X35DisplayFloatFragment.onContactAvailable()` 处理 float 桥上的 `play_error` 广播：只要 `play_error` 非空且 `isPortrait()==false`（横屏），就执行 `mIDisplayView.requestOrientation(1)`（@2420–@2442）——即「横屏下任何播放报错都强制锁成竖屏」。横屏控件 `X35LiveControl4LandFragment.showPlayError()` 除 `-270` 隐私外几乎所有错误码都汇到 `showErrorPromptOnFloat(msg)` → `ContactBridge.send(play_error=msg,…)`，消息正好投递到 `X35DisplayFloatFragment`，于是横屏 → 竖屏。
+  2. 自动重连期间最常触发的是：P2P 断开（含 v25 每轮第 4 次重试的 `disconnect+connect` 强拆重建）→ `JALivePlayer.onDisconnected` → `onPlayError(-50)` → `LiveControlPresenter$7` 在「网络已连接」分支置 `isDisconnected=true` 并 `postDelayed(ShowDisconnectedPlayErrorRunnable, 6000)`；6 秒后若仍未在播放且无 loading，就 `showPlayError(-50, ch)` → 横屏 fragment 落入 default 分支取「网络连接失败，请稍后重试」→ `showErrorPromptOnFloat(msg)` 对单通道网络错误还会 `stopPlay([])`（把刚发起的重连直接停掉）+ 发 `play_error` → 强制竖屏。
+- 改动（`classes7.dex`，仅改指令字节，不改 `insns_size`/`registers`/`tries`）：
+  - A. `X35DisplayFloatFragment.onContactAvailable()`：`@2428` 的 `if-eqz v0, +0b`（v0=`isPortrait()`）改为无条件 `goto +0b`（字节 `38 00 0b 00` → `28 0b 00 00`，跳转目标仍是 @2450），跳过 `requestOrientation(1)`；横屏下再遇到任何播放错误提示都不再转竖屏。
+  - B. `LiveControlPresenter.lambda$new$7$…()V`（即 `ShowDisconnectedPlayErrorRunnable` 本体，95 units）：方法开头改为 `return-void` + 其余全 `nop`，6 秒延迟的 -50「网络连接失败」弹窗/`stopPlay` 不再触发，重连不被打断也不弹窗。
+- 效果：横屏预览下自动重连（60 s 帧停滞采样 + 退避重播/P2P 重建）全程保持横屏、不再被 -50 错误打断；真正断网/离线时的即时报错与其它错误码提示仍保留（只是不再强制改方向）。
+- 校验：`classes7.dex` 在 APK 内与补丁一致、校验和/SHA-1 正确；与 v27 的 `classes7.dex` 逐字节对比，差异仅在 header 8–32、A 处 @2428 起 4 字节（3 字节变化）与 B 处 95 units；APK 仅 `classes7.dex` 不同；官方 `apksigner verify` v1+v2 通过、`zipalign -c 4` 通过、证书与前版相同（可直接覆盖安装）。未真机验证。
+- 产物：`ysy_mod_v28_pad.apk`（71,384,442 B，双架构，minSdk 22，v1+v2 签名，SHA-256 `1a7011dd9eca1230d32cbccf289d75e1102a597774b40e57fd76bceec6f3b97a`）。脚本在 `.workbuddy/scripts/v28/`。
+
 ---
 
 ## 后续可做（v22 后遗留）
