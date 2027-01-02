@@ -7,7 +7,7 @@
 
 ## 当前版本：v22（全量）/ v28_pad（平板低功耗）
 
-下载页：[Releases · v26](https://github.com/faintout/ysy/releases/tag/v26)（含 APK 与 CHANGELOG.md 附件）；上一版为 [Releases · v25](https://github.com/faintout/ysy/releases/tag/v25)。`ysy_mod_v27_pad.apk` / `ysy_mod_v28_pad.apk` 为本地最新构建（v28 修复横屏自动重连时被强制退回竖屏，尚未推送 Release），优先用 v28_pad。v23_pad / v24_pad 为本地中间验证包（未入库）。注意：v23–v25 的手写 v2 签名块格式有误，Android 7+ 会提示"安装包似乎已损坏"无法安装；v26 起已改用官方 apksigner 重签（v1+v2 均通过）。
+下载页：[Releases · v28](https://github.com/faintout/ysy/releases/tag/v28)（含 APK 与 CHANGELOG.md 附件）；上一版为 [Releases · v27](https://github.com/faintout/ysy/releases/tag/v27)，更早为 [v26](https://github.com/faintout/ysy/releases/tag/v26) / [v25](https://github.com/faintout/ysy/releases/tag/v25)。v23_pad / v24_pad 为本地中间验证包（未入库）。注意：v23–v25 的手写 v2 签名块格式有误，Android 7+ 会提示"安装包似乎已损坏"无法安装；v26 起已改用官方 apksigner 重签（v1+v2 均通过）。
 
 | 包 | 说明 | 大小 | SHA-256 |
 |---|---|---|---|
@@ -15,10 +15,10 @@
 | [ysy_mod_v22_pad.apk](ysy_mod_v22_pad.apk) | 双架构（arm64-v8a + armeabi-v7a），minSdk 22，平板/老设备版 | 71,422,603 B（68.12 MiB） | `7e1749066d685553e047bf3f75c182791745136c69ab76a676e14cc3af7c221e` |
 | ysy_mod_v23_pad.apk（本地中间包，未入库） | 平板低功耗版（中间版）：去 1.5× 亮度提升/光感与亮度监听，帧停滞检测改 1 分钟采样 | 71,396,656 B（68.09 MiB） | `42343b2e92d20277c40189d977c973dff4a180ab1e6382dad577676f19debb05` |
 | ysy_mod_v24_pad.apk（本地中间包，未入库） | 平板低功耗版（中间版）：同 v23，且首采也改 60 s、两次比对没变即触发、P2P 已连接只重播不拆连接 | 71,396,658 B（68.09 MiB） | `e4526313e61abb318021b47235620ea5b8fabca4287872b3e9955322aa9f5748` |
-| [ysy_mod_v25_pad.apk](ysy_mod_v25_pad.apk) | 平板低功耗版（上一版）：帧停滞重播退避（15 s×3 → 重建 P2P → 15/15/30/60/120/240/480 s → 再重建，共 3 轮后 5 分钟探测）；正常播放仍 60 s 采样；去掉了 9.5 分钟定时重播（⚠ v2 签名块格式有误，Android 7+ 无法安装） | 71,396,688 B（68.09 MiB） | `ca8a2c3f70a433a06e1c1ea6df5eed0349d0297557ab0c9b3f537400461e0b29` |
+| [ysy_mod_v25_pad.apk](ysy_mod_v25_pad.apk) | 平板低功耗版（早期版）：帧停滞重播退避（15 s×3 → 重建 P2P → 15/15/30/60/120/240/480 s → 再重建，共 3 轮后 5 分钟探测）；正常播放仍 60 s 采样；去掉了 9.5 分钟定时重播（⚠ v2 签名块格式有误，Android 7+ 无法安装） | 71,396,688 B（68.09 MiB） | `ca8a2c3f70a433a06e1c1ea6df5eed0349d0297557ab0c9b3f537400461e0b29` |
 | [ysy_mod_v26_pad.apk](ysy_mod_v26_pad.apk) | 平板低功耗版：在 v25 基础上清除全部自营广告/运营位/云存推广（首页弹窗、列表 banner/悬浮图标、预览/事件页广告、云存推广页、消息/我的页运营位、广告信封等，共 97 个方法置空）；官方 apksigner 重签（v1+v2，可覆盖安装 v23–v25） | 71,384,441 B（68.08 MiB） | `a7a3f09ed9eddbea33bcf2415286378229ba90f35842fc8384a7713e9c52c6d8` |
-| ysy_mod_v27_pad.apk（本地构建，未推送） | 平板低功耗版（最新）：在 v26 基础上屏蔽原版「startPlay 后 60 秒无首帧 → 连接失败/联系客服」全屏错误层（`LiveControlPresenter.lambda$startPlay$4` 保留 `dismissLoading` 后直接 return），长时间断流时改由 v25 的退避重连循环持续自愈、不再弹窗卡死 | 71,384,441 B（68.08 MiB） | `f207059d87909e4d9e6b52a1e9f13e4d238d07e57b6c8a2ddfa3ae863c68ab05` |
-| ysy_mod_v28_pad.apk（本地最新，未推送） | 平板低功耗版（最新）：在 v27 基础上修复「横屏预览自动重连时界面被强制退回竖屏」——跳过 `X35DisplayFloatFragment` 收到 `play_error` 时对横屏的 `requestOrientation(1)` 强转，并屏蔽 6 秒延迟的 -50「网络连接失败」弹窗/`stopPlay`，重连全程保持横屏且不被打断 | 71,384,442 B（68.08 MiB） | `1a7011dd9eca1230d32cbccf289d75e1102a597774b40e57fd76bceec6f3b97a` |
+| [ysy_mod_v27_pad.apk](ysy_mod_v27_pad.apk) | 平板低功耗版（上一版）：在 v26 基础上屏蔽原版「startPlay 后 60 秒无首帧 → 连接失败/联系客服」全屏错误层（`LiveControlPresenter.lambda$startPlay$4` 保留 `dismissLoading` 后直接 return），长时间断流时改由 v25 的退避重连循环持续自愈、不再弹窗卡死 | 71,384,441 B（68.08 MiB） | `f207059d87909e4d9e6b52a1e9f13e4d238d07e57b6c8a2ddfa3ae863c68ab05` |
+| [ysy_mod_v28_pad.apk](ysy_mod_v28_pad.apk) | 平板低功耗版（最新）：在 v27 基础上修复「横屏预览自动重连时界面被强制退回竖屏」——跳过 `X35DisplayFloatFragment` 收到 `play_error` 时对横屏的 `requestOrientation(1)` 强转，并屏蔽 6 秒延迟的 -50「网络连接失败」弹窗/`stopPlay`，重连全程保持横屏且不被打断 | 71,384,442 B（68.08 MiB） | `1a7011dd9eca1230d32cbccf289d75e1102a597774b40e57fd76bceec6f3b97a` |
 
 - 安装前需卸载原版（重签名，签名不同）。
 - 包名不变：`com.juanvision.EseeNetProj`。
@@ -59,5 +59,5 @@
 ## 目录说明
 
 - `CHANGELOG.md`：v1–v20 每个版本的修改记录、根因、验证结果与遗留问题。
-- `ysy_mod_v22.apk` / `ysy_mod_v22_pad.apk` / `ysy_mod_v25_pad.apk` / `ysy_mod_v26_pad.apk`：安装包（同一签名，v26_pad 可直接覆盖 v25_pad，v1+v2 签名）。
+- `ysy_mod_v22.apk` / `ysy_mod_v22_pad.apk` / `ysy_mod_v25_pad.apk` / `ysy_mod_v26_pad.apk` / `ysy_mod_v27_pad.apk` / `ysy_mod_v28_pad.apk`：安装包（同一签名，v26_pad 起可直接覆盖 v25_pad 及之前版本，v1+v2 签名）。
 - 中间版本、构建脚本、解包工程、测试日志留在本地 `_apk_work/`，不纳入仓库。
